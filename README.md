@@ -3,17 +3,18 @@
 **A dreamy underwater world you can swim through, right in your browser.**
 
 Towering kelp forests, sunbeams pouring through a rippling surface, a sunken ship, manta rays gliding overhead.
-And all of it is made by code: no images, no 3D models, no sound files. The whole world fits in **one 96 KB HTML file**.
+And all of it is made by code: no images, no 3D models, no sound files. The whole world fits in **one HTML file of about 190 KB**.
+
+This is a fork of [Noniv/abyssal-garden](https://github.com/Noniv/abyssal-garden). It adds the sharks, divers, tunnels, map and easter eggs of [pull request #18](https://github.com/Noniv/abyssal-garden/pull/18), and the Firefox keyboard fix of [pull request #23](https://github.com/Noniv/abyssal-garden/pull/23).
 
 ![Kelp forest with a stone whale tail and a manta ray](.github/screenshots/whale-fluke.jpg)
 
 ## Try it
 
-1. Download [`index.html`](index.html).
-2. Open it in **Chrome** or **Edge** on a desktop computer.
-3. Wait a few seconds while the world is built, then press **Dive in** and start swimming.
+1. Open **<https://ai-13rac1.github.io/abyssal-garden/>** in **Chrome** or **Edge** on a desktop computer.
+2. Wait a few seconds while the world is built, then press **Dive in** and start swimming.
 
-Nothing to install, and it works offline. It needs a browser with **WebGPU**. If you see *"This scene needs WebGPU"*, update your browser or switch to Chrome / Edge.
+Nothing to install. To play offline, build `index.html` yourself (see [Make it your own](#make-it-your-own)). It needs a browser with **WebGPU**. If you see *"This scene needs WebGPU"*, update your browser or switch to Chrome / Edge.
 
 ## What's down there
 
@@ -91,7 +92,7 @@ If loading crashes the tab, or the graphics driver gives up, the page starts aga
 
 ## Make it your own
 
-The readable source code is in the [`source`](source) folder. To change something and rebuild `index.html` you need [Node.js](https://nodejs.org) 18 or newer:
+The readable source code is in the [`source`](source) folder. To change something and build `index.html` you need [Node.js](https://nodejs.org) 18 or newer:
 
 ```bash
 cd source
@@ -99,7 +100,7 @@ npm install
 npm run build
 ```
 
-This writes a new `index.html` next to this README. `npm run build:readable` writes an unminified version instead, which is easier to debug in the browser's developer tools.
+This writes `index.html` next to this README; open it in your browser. The repository does not keep `index.html`: each push to `main-fork` builds it and publishes it on GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). `npm run build:readable` writes an unminified version instead, which is easier to debug in the browser's developer tools.
 
 `npm run build:dev` writes a separate `dev.html` with two extra tools that are not part of `index.html`: `F` flies the camera along a one-minute path through the whole world, and `B` runs that flight as a benchmark and reports frame and GPU times.
 
