@@ -193,6 +193,7 @@ const WK = array<vec3f, 10>(vec3f(1., 2., 1.), vec3f(-2., 1., .9), vec3f(3., 1.,
 const S_G = /*wgsl*/`
 struct G { vp: mat4x4f, sm: mat4x4f, cam: vec4f, right: vec4f, up: vec4f, fwd: vec4f, sun: vec4f, res: vec4f, mis: vec4f, tor: vec4f, mot: vec4f, rot: vec4f };
 const SIG = vec3f(.058, .0235, .0195);
+const ZA = 60000.; // the largest depth the light shafts keep in their half-float alpha (its limit is 65504)
 const KD = vec3f(.056, .0245, .0170);
 const WCOL = vec3f(.16, .58, .90);
 const KDZ = vec3f(.034, .023, .018);
@@ -1326,7 +1327,10 @@ const W_RAYS = S_G + W_FS + /*wgsl*/`
   let rv = g.fwd.xyz + g.right.xyz * (nd.x * g.right.w) + g.up.xyz * (nd.y * g.up.w);
   let rl = length(rv); let rd = rv / rl;
   let zl = g.fwd.w / max(dp, 1e-6);
-  if (g.cam.y > 0.) { return vec4f(0., 0., 0., zl); } // no underwater shafts in the air
+  // the depth goes into the alpha of a half-float target, which holds at most 65504: where nothing near was drawn (the
+  // surface writes no depth) zl is far larger, would be stored as infinity, and the blur and the upsample would get NaN
+  let za = min(zl, ZA);
+  if (g.cam.y > 0.) { return vec4f(0., 0., 0., za); } // no underwater shafts in the air
   var tm = min(zl * rl, 120.);
   if (rd.y > 1e-4) { tm = min(tm, -g.cam.y / rd.y); }
   let ro = g.cam.xyz; let sx = g.sun.xyz; let k = kd(g.sun.w); let sgz = sg(g.sun.w);
@@ -1347,7 +1351,7 @@ const W_RAYS = S_G + W_FS + /*wgsl*/`
   let mu = max(dot(rd, sx), 0.);
   let ph = mix(.2 + 2.0 * mu * mu * mu, .8, g.sun.w);
   let wc = mix(WCOL + vec3f(.04, .07, .05), PCOL + vec3f(.28, .16, .12), g.sun.w);
-  return vec4f(min(acc * dt * sgz * wc * SUNC * ph * g.mis.y * (1. - .55 * g.sun.w), vec3f(20.)), zl);
+  return vec4f(min(acc * dt * sgz * wc * SUNC * ph * g.mis.y * (1. - .55 * g.sun.w), vec3f(20.)), za);
 }
 `;
 // depth-aware 3x3 blur of the half-res shafts (hides the sampling dither)
@@ -1389,7 +1393,7 @@ fn sat3(x: vec3f) -> vec3f { return clamp(x, vec3f(0.), vec3f(1.)); }
     let o = vec2i(k & 1, k >> 1);
     let r = textureLoad(tR, clamp(bi + o, vec2i(0), mx), 0);
     let bw = mix(1. - f.x, f.x, f32(o.x)) * mix(1. - f.y, f.y, f32(o.y));
-    let w = (bw + .02) / (.02 + abs(r.a - zf) / zf);
+    let w = (bw + .02) / (.02 + abs(r.a - min(zf, ZA)) / min(zf, ZA)); // the shafts keep their depth only up to ZA
     acc += r.rgb * w; ws += w;
   }
   // seen from the air the sea bends the view of what lies under it; after a trip through the surface the lens is
@@ -1466,7 +1470,8 @@ fn sat3(x: vec3f) -> vec3f { return clamp(x, vec3f(0.), vec3f(1.)); }
   c *= 1. + lens * .12;
   if (g.cam.y < 0.) {
     // from below, the surface beyond the angle of the bright window is a mirror: it shows the seabed upside down. The
-    // camera is close to the surface, so that is the view flipped about the horizon, distorted by the waves
+    // camera is close to the surface, so that is the view flipped about the horizon, distorted by the waves. The water
+    // between the camera and the surface fades the mirror out with distance, as the fog does to the rest of the scene.
     let nd = vec2f(uv.x * 2. - 1., 1. - uv.y * 2.);
     let rv = g.fwd.xyz + g.right.xyz * (nd.x * g.right.w) + g.up.xyz * (nd.y * g.up.w);
     let rl = length(rv); let rd = rv / rl;
@@ -1481,7 +1486,8 @@ fn sat3(x: vec3f) -> vec3f { return clamp(x, vec3f(0.), vec3f(1.)); }
           let q = vec2f(dot(rr, g.right.xyz) / (zz * g.right.w), dot(rr, g.up.xyz) / (zz * g.up.w));
           let m = vec2f(q.x * .5 + .5, .5 - q.y * .5);
           let ed = ss(0., .06, m.x) * ss(1., .94, m.x) * ss(0., .06, m.y) * ss(1., .94, m.y);
-          c = mix(c, textureSampleLevel(tS, sC, m, 0.).rgb, (1. - win) * ed * .92);
+          let tr = exp(-sg(g.sun.w) * t0); // transmittance over the distance to the surface, per color channel
+          c = mix(c, textureSampleLevel(tS, sC, m, 0.).rgb, (1. - win) * ed * .92 * tr);
         }
       }
     }
@@ -1496,29 +1502,7 @@ fn sat3(x: vec3f) -> vec3f { return clamp(x, vec3f(0.), vec3f(1.)); }
     }
     c += vec3f(.7, .9, 1.) * mb * .3 * k;
   }
-  if (g.cam.y < 0.) {
-    // from below, the surface beyond the angle of the bright window is a mirror: it shows the seabed upside down. The
-    // camera is close to the surface, so that is the view flipped about the horizon, distorted by the waves
-    let nd = vec2f(uv.x * 2. - 1., 1. - uv.y * 2.);
-    let rv = g.fwd.xyz + g.right.xyz * (nd.x * g.right.w) + g.up.xyz * (nd.y * g.up.w);
-    let rl = length(rv); let rd = rv / rl;
-    if (rd.y > .01) {
-      let t0 = -g.cam.y / rd.y;
-      if (zf * rl >= t0 * .98) {
-        let sw = swell(g.cam.xz + rd.xz * t0, g.cam.w, t0);
-        let n = normalize(vec3f(-sw.y, 1., -sw.z));
-        let ci = sat(dot(rd, n)); let win = ss(0., .22, 1. - 1.769 * (1. - ci * ci));
-        let rr = reflect(rd, n); let zz = dot(rr, g.fwd.xyz);
-        if (zz > .05) {
-          let q = vec2f(dot(rr, g.right.xyz) / (zz * g.right.w), dot(rr, g.up.xyz) / (zz * g.up.w));
-          let m = vec2f(q.x * .5 + .5, .5 - q.y * .5);
-          let ed = ss(0., .06, m.x) * ss(1., .94, m.x) * ss(0., .06, m.y) * ss(1., .94, m.y);
-          c = mix(c, textureSampleLevel(tS, sC, m, 0.).rgb, (1. - win) * ed * .92);
-        }
-      }
-    }
-  }
-  let bl = textureSampleLevel(tB, sC, uv, 0.).rgb;
+  let bl =textureSampleLevel(tB, sC, uv, 0.).rgb;
   c = mix(c, bl, .06) + bl * .03;
   c *= g.mis.x;
   let q = uv - .5;
