@@ -65,6 +65,7 @@ Nothing to install. To play offline, build `index.html` yourself (see [Make it y
 | Map circle on / off | `N` |
 | Performance stats | `H` |
 | Detail level | **Low**, **Medium** or **High** in the menu (reloads the page) |
+| Frame rate | **Full**, **60** or **30** in the menu (remembered). A lower limit makes the graphics card draw less, so it uses less power and runs cooler |
 
 The seabed, cliffs and arches are solid: you glide along the rock instead of swimming into it, and you still fit through every tunnel and arch. Kelp, plants, corals, sponges, loose rocks, the ship and the whale tail you can swim through. Sharks, blacktip reef sharks, manta rays and the sleeping nurse sharks are solid too: you can't swim through their bodies, fins or wings, and you slide along them (fish are small enough to swim through).
 
@@ -88,7 +89,7 @@ If loading crashes the tab, or the graphics driver gives up, the page starts aga
 - Everything is drawn with **WebGPU** directly. No game engine or 3D library is used.
 - The ship, whale tail, mantas, fish and corals are built from simple mathematical shapes.
 - The sound is synthesized live with the Web Audio API.
-- It's built to run smoothly: about 180 fps at 2560×1440 on an RTX 5070 Ti. On slower hardware it aims for 60 fps by lowering first the resolution and then how far away plants and rocks are drawn, in small steps. The scene is already running, blurred, behind the start menu, so most of that tuning is done before you dive in. A low-end phone (Samsung Galaxy A16) reaches about 20 fps at 670×372 on Low.
+- It's built to run smoothly: about 180 fps at 2560×1440 on an RTX 5070 Ti. On slower hardware it aims for 60 fps (or the display's rate or the frame limit, if that is lower) by lowering first the resolution and then how far away plants and rocks are drawn, in small steps. The scene is already running, blurred, behind the start menu, so most of that tuning is done before you dive in. A low-end phone (Samsung Galaxy A16) reaches about 20 fps at 670×372 on Low.
 
 ## Make it your own
 

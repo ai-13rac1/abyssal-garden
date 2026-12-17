@@ -295,26 +295,33 @@ function puffStep(dt) {
   Q.writeBuffer(ibPuf, 0, PU);
 }
 
+// Frame limit from the menu (Full, 60, 30; localStorage.abyssalFps): FCAP is the shortest time between two drawn frames,
+// 0 for no limit. A frame is drawn on the first display frame within half a display frame of the next step of FCAP.
+let FCAP = 0, fNext = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (FCAP) { if (now < fNext - min(vIv, 50) / 2) return; fNext = now - fNext > FCAP ? now + FCAP : fNext + FCAP; }
   const dtr = now - F[LAST]; F[LAST] = now;
   let dt = dtr / 1000; if (dt > 0.1) dt = 0.1;
-  // Dynamic resolution for 60 fps: every second (0.4 s behind the menu) scale the load by k
+  // Dynamic resolution: every second (0.4 s behind the menu) scale the load by k. The budget is one frame at 60 fps, or
+  // longer when the display or the frame limit is slower (u = the budget / 16.7 ms). A display rate above 50 ms is taken as
+  // a rounded clock (a browser that hides exact time), not as the display.
   if (dtr < 1e3 && (dynT += dtr) > 0 && (dynN++, dynT > (menu ? 400 : 1000))) {
-    const a = dynT / dynN, g = dynGN ? dynG / dynGN : 0; let k = 1;
-    // with GPU timing: keep it between 9.8 and 13.6 ms
-    if (g) { if (g > 13.6 || g < 9.8) k = 11.7 / g; }
+    const a = dynT / dynN, g = dynGN ? dynG / dynGN : 0, u = max(vIv < 50 ? vIv : 0, FCAP, 1e3 / 60) * 0.06; let k = 1;
+    // with GPU timing: keep it between 9.8 and 13.6 ms (times u)
+    if (g) { if (g > 13.6 * u || g < 9.8 * u) k = 11.7 * u / g; }
     // without: slow for two periods in a row means fewer pixels, and twice as long before trying to go back up
-    else if (a > 17.6) { dynOk = 0; if (++dynBad > 1) { k = 15 / a; dynBad = 0; dynWait = min(dynWait * 2, 60); } }
+    else if (a > 17.6 * u) { dynOk = 0; if (++dynBad > 1) { k = 15 * u / a; dynBad = 0; dynWait = min(dynWait * 2, 60); } }
     // at the display's rate there is no telling if there is room, so try a little more now and then
-    else { dynBad = 0; if (a < 12.5) k = 15 / a; else if (++dynOk > dynWait) { k = 1.17; dynOk = 0; } }
+    else { dynBad = 0; if (a < 12.5 * u) k = 15 * u / a; else if (++dynOk > dynWait) { k = 1.17; dynOk = 0; } }
     k = k < 0.5 ? 0.5 : k > 1.7 ? 1.7 : k; const top = min(PIXMAX, DW * DH), mid = max(top / 2, PIXMIN), was = pix + det;
     // too slow: pixels down to `mid` first, then draw distance, then the remaining pixels; faster goes back the same way
     if (k < 1 ? pix > mid || det <= DETMIN : pix < mid || det >= 1) {
       const end = k < 1 ? (det > DETMIN ? mid : PIXMIN) : det < 1 ? mid : top;
       pix *= k; if (k < 1 ? pix < end : pix > end) pix = end;
     } else { det *= sqrt(k); det = det < DETMIN ? DETMIN : det > 1 ? 1 : det; }
-    if (was !== pix + det) keep('abyssal', [LV, pix < top ? pix | 0 : '', det]); // nothing kept at full resolution
+    // only GPU timing is kept for the next visit: frame times alone can be slow for reasons that do not last
+    if (g && was !== pix + det) keep('abyssal', [LV, pix < top ? pix | 0 : '', det]); // nothing kept at full resolution
     dynN = dynT = dynG = dynGN = 0; resize();
   }
   F[TIME] += dt;

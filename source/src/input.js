@@ -108,6 +108,13 @@ const go = () => {
 bDive.onclick = go; $('o').onclick = () => ui(true);
 // detail buttons: the current level is lit, the others reload the page with theirs
 $('q').querySelectorAll('button').forEach((b, i) => { if (i === 2 - LV) b.className = 'on'; else b.onclick = () => { keep('abyssal', 2 - i); location.reload(); }; });
+// frame limit buttons: Full, 60, 30 (FCAP in loop.js); the choice is kept for the next visit
+const fpsB = $('r').querySelectorAll('button'), FPS = [0, 60, 30];
+const fps = (i) => {
+  FCAP = FPS[i] ? 1e3 / FPS[i] : 0; dynN = dynT = dynG = dynGN = 0; // measure the new rate from the start
+  fpsB.forEach((b, j) => { b.className = j === i ? 'on' : ''; b.onclick = () => { keep('abyssalFps', FPS[j]); fps(j); }; });
+};
+fps(max(0, FPS.indexOf((() => { try { return +localStorage.abyssalFps || 0; } catch { return 0; } })())));
 document.addEventListener('pointerlockchange', () => ui(!document.pointerLockElement));
 
 // draw the first frame and wait for the GPU to finish it (pipelines get compiled on first use) before the reveal

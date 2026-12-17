@@ -5,6 +5,11 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('c'), info = $('i'), ring = $('t'), body = document.body;
 // a phone held upright gets the page turned on its side (see template.html)
 const rot = matchMedia('(orientation:portrait) and (pointer:coarse)');
+// the display's frame interval (ms): the shortest time between two animation frames. A busy moment only makes that time
+// longer, so the shortest is the display's. The measure starts while the world loads, when frames are cheap, and goes on.
+let vIv = 1e3, vT = 0;
+const vProbe = (t) => { if (vT && t - vT > 2 && t - vT < vIv) vIv = t - vT; vT = t; requestAnimationFrame(vProbe); };
+requestAnimationFrame(vProbe);
 // loading bar: each stage glides it to `to` (the share done) over ~`ms` on the compositor, so it moves while this
 // thread is busy
 let loaded = 0, dead; // dead: the graphics device was lost
