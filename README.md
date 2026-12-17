@@ -104,6 +104,20 @@ This writes `index.html` next to this README; open it in your browser. The repos
 
 `npm run build:dev` writes a separate `dev.html` with two extra tools that are not part of `index.html`: `F` flies the camera along a one-minute path through the whole world, and `B` runs that flight as a benchmark and reports frame and GPU times.
 
+### Check the page in headless Chrome
+
+The check loads the built `index.html` in headless Chrome, with WebGPU on the SwiftShader CPU renderer. It builds the shaders and pipelines of each detail level (a few seconds each), then loads the whole world on Low (about a minute). It fails on a GPU error, a console error, a page exception, or a page that does not reach the menu. Each push and pull request runs it before the deploy. To run it yourself, build the page first, then:
+
+```bash
+cd test
+npm install
+npm run smoke
+```
+
+Screenshots go to `test/out/`.
+
+To look at the scene from a given place, build `dev.html` (`npm run build:dev` in `source`), then run `npm run shot -- 1,3,cam=-26/-2.5/-100/0/0.12` in `test`: a screenshot after each viewpoint key, or at a camera position (x/y/z/yaw/pitch). See [`test/shot.mjs`](test/shot.mjs) for shader patches when you debug.
+
 | File | What's inside |
 |---|---|
 | [`source/src/world.js`](source/src/world.js) | The world layout: rock walls, arches, tunnels, kelp forests, sponge gardens, fish schools, mantas, the ship and the whale tail. **A good place to start.** |
@@ -114,6 +128,8 @@ This writes `index.html` next to this README; open it in your browser. The repos
 | [`source/src/math.js`](source/src/math.js) | Noise, random numbers and mesh-building helpers |
 | [`source/src/dev.js`](source/src/dev.js) | Development tools (fly-through and benchmark), only in `dev.html` |
 | [`source/template.html`](source/template.html) | The page around the scene: loading bar, start menu, links and their styles |
+| [`test/smoke.mjs`](test/smoke.mjs) | The check in headless Chrome |
+| [`test/shot.mjs`](test/shot.mjs) | Screenshots of `dev.html` from given places, with optional shader patches |
 
 Some easy first tweaks:
 

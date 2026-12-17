@@ -1,0 +1,13 @@
+{
+  "name": "abyssal-garden-test",
+  "private": true,
+  "description": "Loads the built page in headless Chrome and fails on GPU and startup errors",
+  "type": "module",
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "shot": "node shot.mjs"
+  },
+  "devDependencies": {
+    "puppeteer": "^26.2.0"
+  }
+}
