@@ -1358,8 +1358,12 @@ const capture = () => { sound(); const p = canvas.requestPointerLock({ unadjuste
 canvas.addEventListener('click', capture);
 addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } });
 addEventListener('blur', release);
+// behind the menu a touch does nothing, and a finger that was down while the menu was open stays ignored until all lift
+let tSkip = false;
 const touch = (e) => {
-  e.preventDefault(); sound(); tN = e.touches.length;
+  e.preventDefault();
+  if (menu || tSkip) { tSkip = e.touches.length > 0; tId = -1; tN = 0; ring.classList.remove('on'); return; }
+  sound(); tN = e.touches.length;
   // iOS can hand out negative identifiers, but a negative tId means "no finger": compare them as unsigned
   let f = null, first = false; for (let i = 0; i < tN; i++) if (e.touches[i].identifier >>> 0 === tId) f = e.touches[i];
   if (!f) { tId = -1; if (tN) { f = e.touches[0]; tId = f.identifier >>> 0; first = true; } }
