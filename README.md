@@ -121,8 +121,18 @@ To look at the scene from a given place, build `dev.html` (`npm run build:dev` i
 | File | What's inside |
 |---|---|
 | [`source/src/world.js`](source/src/world.js) | The world layout: rock walls, arches, tunnels, kelp forests, sponge gardens, fish schools, mantas, the ship and the whale tail. **A good place to start.** |
-| [`source/src/shaders.js`](source/src/shaders.js) | The look: water and fog colors, lighting, kelp, rocks, the water surface and light rays (WGSL shader code) |
-| [`source/src/main.js`](source/src/main.js) | The renderer, the camera, the controls, the six viewpoints and the camera path the world is laid out around |
+| [`source/src/meshes.js`](source/src/meshes.js) | The shapes: rocks, coral, the ship, the animals and the life on the sea floor |
+| [`source/src/shaders.js`](source/src/shaders.js) | The look that all scene shaders share: water and fog colors, sunlight, the waves (WGSL shader code) |
+| [`source/src/shaders-scene.js`](source/src/shaders-scene.js) | How rocks, the seabed, kelp and plants are lit and colored |
+| [`source/src/shaders-life.js`](source/src/shaders-life.js) | How fish, mantas, sharks, jellyfish, divers and gulls move and look |
+| [`source/src/shaders-surface.js`](source/src/shaders-surface.js) | The water surface seen from below, bubbles and drifting particles |
+| [`source/src/shaders-post.js`](source/src/shaders-post.js) | Light rays and the final image: underwater mirror, depth of field, bloom, color grade |
+| [`source/src/main.js`](source/src/main.js) | The GPU device, the pipelines and the static resources |
+| [`source/src/gen.js`](source/src/gen.js) | World generation at load time, the six viewpoints and the camera path the world is laid out around |
+| [`source/src/render.js`](source/src/render.js) | Drawing a frame: render targets, GPU timing, brightness |
+| [`source/src/collide.js`](source/src/collide.js) | The camera bumping into rock, sharks and mantas |
+| [`source/src/loop.js`](source/src/loop.js) | The frame loop: swimming, sand puffs, easter eggs, detail tuning |
+| [`source/src/input.js`](source/src/input.js) | Keyboard, mouse, touch and the menu |
 | [`source/src/audio.js`](source/src/audio.js) | The soundscape |
 | [`source/src/quality.js`](source/src/quality.js) | The detail levels: which one a device starts on, and what is remembered between visits |
 | [`source/src/math.js`](source/src/math.js) | Noise, random numbers and mesh-building helpers |
@@ -131,12 +141,14 @@ To look at the scene from a given place, build `dev.html` (`npm run build:dev` i
 | [`test/smoke.mjs`](test/smoke.mjs) | The check in headless Chrome |
 | [`test/shot.mjs`](test/shot.mjs) | Screenshots of `dev.html` from given places, with optional shader patches |
 
+The files in `source/src/` are one script: `build.mjs` joins them in the order of its `FILES` list, so a file can use what an earlier file defines.
+
 Some easy first tweaks:
 
 - **Water color:** `WCOL` (blue-green water) and `PCOL` (purple grotto) near the top of the shared scene code in `shaders.js`
 - **Sunlight color:** `SUNC` right next to them
-- **Brightness and light rays:** `EXPO` and `RAYS` in `main.js`
-- **Swimming speed:** search for `26 : 7` in `main.js` (fast speed : normal speed)
+- **Brightness and light rays:** `EXPO` and `RAYS` in `render.js`
+- **Swimming speed:** search for `26 : 7` in `loop.js` (fast speed : normal speed)
 
 ## License
 
